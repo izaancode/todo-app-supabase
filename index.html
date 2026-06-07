@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    
+    <div>
+        <h1>To Do App</h1>
+        <input type="text" name="" id="taskinput">
+        <button id="addbtn">Add Task</button>
+
+        <ul id="tasklist">
+
+        </ul>
+    </div>
+
+
+
+
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+<script>
+
+const supabaseUrl = "https://rocwzrtvtqvbbpkqtxov.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvY3d6cnR2dHF2YmJwa3F0eG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NjYyOTcsImV4cCI6MjA5NjM0MjI5N30.Cfc_hRXhAW_BtcyT4S0B7t6ZHma5dVaDwKYboLg8k5Q"
+
+const client = supabase.createClient(
+  supabaseUrl,
+  supabaseKey
+);
+
+let addBtn = document.getElementById("addbtn");
+let taskInput = document.getElementById("taskinput");
+let taskList = document.getElementById("tasklist");
+
+addBtn.addEventListener("click", async () => {
+
+  const task = taskInput.value.trim();
+
+  if (!task) {
+    alert("Task likho");
+    return;
+  }
+
+  const { data, error } = await client
+    .from("todos")
+    .insert([
+      {
+        task: task,
+        completed: false
+      }
+    ])
+    .select();
+
+  if (error) {
+    console.error("Insert Error:", error);
+    return;
+  }
+
+  taskInput.value = "";
+  getValue();
+});
+
+async function getValue() {
+
+  taskList.innerHTML = "";
+
+  const { data, error } = await client
+    .from("todos")
+    .select("*")
+    .order("id", { ascending: false });
+
+  if (error) {
+    console.error("Fetch Error:", error);
+    return;
+  }
+
+  data.forEach(value => {
+
+    taskList.innerHTML += `
+      <li>
+        <span>${value.task}</span>
+        <button class="del-btn"
+          onclick="deleteTodo(${value.id})">
+          Delete
+        </button>
+      </li>
+    `;
+  });
+}
+
+async function deleteTodo(id) {
+
+  const { error } = await client
+    .from("todos")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Delete Error:", error);
+    return;
+  }
+
+  getValue();
+}
+
+window.onload = getValue;
+
+</script>
+</body>
+</html>
